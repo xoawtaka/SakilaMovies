@@ -8,6 +8,9 @@ public class App {
 
     static Scanner inputByUser = new Scanner(System.in);
 
+    // static so it runs once through the entire file -- i think this may be more efficient and looks more clean
+    static BasicDataSource dataSource = new BasicDataSource();
+
     // changed to sakila
     private static String DB_URL = "jdbc:mysql://localhost:3306/sakila";
 
@@ -22,7 +25,7 @@ public class App {
         String password = args[1];
 
         // connection to sql - driver --> datasource
-        BasicDataSource dataSource = new BasicDataSource();
+        //BasicDataSource dataSource = new BasicDataSource();
 
         dataSource.setUrl(DB_URL);
         dataSource.setUsername(username);
