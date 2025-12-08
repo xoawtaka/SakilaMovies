@@ -50,6 +50,10 @@ public class App {
             switch (choice) {
                 case 1 -> findActorByName(theConnection);
                 case 2 -> moviesForCorrespondingActor(theConnection);
+                case 3 -> insertCountry(theConnection);
+                case 4 -> insertCountryWithGeneratedKey(theConnection);
+                case 5 -> updateCountryName(theConnection);
+                case 6 -> deleteCountry(theConnection);
                 case 0 -> {
                     System.out.println("See ya!!!");
                     System.exit(0);
@@ -62,12 +66,16 @@ public class App {
     private static int HomeScreen() {
         System.out.print("""
                 What do you want to do?
-
+                
                 1) Find actors by last name
                 2) List movies for an actor
-
+                3) Add a country
+                4) Create a new country (show a new id)
+                5) Update a country name
+                6) Delete a country
+                OR
                 0) Exit
-
+                
                 Select an option:
                 """);
 
@@ -178,4 +186,135 @@ public class App {
             System.out.println("Sorry ;-; couldn't load films: " + e.getMessage());
         }
     }
+
+    // insert a new country (no need for the new id)
+    private static void insertCountry(Connection theConnection) {
+
+        System.out.print("Enter the country name to add: ");
+        String countryName = inputByUser.nextLine().trim();
+
+        // error correction note: if i don't add parenthesis, sql thinks im adding values for both columns in country table
+        String sql = """ 
+            INSERT INTO country (country)
+            VALUES ?;
+            """;
+
+        try (PreparedStatement statement = theConnection.prepareStatement(sql)) {
+            // set the parameter
+            statement.setString(1, countryName);
+
+            // run insert
+            int rows = statement.executeUpdate();
+
+            System.out.printf("Rows inserted: %d\n", rows);
+
+        } catch (SQLException e) {
+            System.out.println("Sorry, couldn't insert country: " + e.getMessage());
+        }
+    }
+
+    // insert a country and show the new country_id
+    private static void insertCountryWithGeneratedKey(Connection theConnection) {
+
+        System.out.print("Enter the country name to add: ");
+        String countryName = inputByUser.nextLine().trim();
+
+        String sql = """
+            INSERT INTO country (country)
+            VALUES ?;
+            """;
+
+        // returning generated keys
+        try (PreparedStatement statement = theConnection.prepareStatement(
+                sql,
+                Statement.RETURN_GENERATED_KEYS)) {
+
+            statement.setString(1, countryName);
+
+            int rows = statement.executeUpdate();
+            System.out.printf("Rows inserted: %d\n", rows);
+
+            // get the generated country_id int value
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+
+                if (keys.next()) {
+                    long newId = keys.getLong(1); // first column = country_id
+                    System.out.printf("New country_id: %d%\n", newId);
+                } else {
+                    System.out.println("No key returned.\n");
+                }
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Sorry ;-; couldn't insert country: " + e.getMessage());
+        }
+    }
+
+    //
+    private static int readIntFromUser() {
+        while (!inputByUser.hasNextInt()) {
+            System.out.print("Please enter a number: ");
+            inputByUser.nextLine();
+
+        }
+        int value = inputByUser.nextInt();
+        inputByUser.nextLine();
+        return value;
+    }
+
+    // updating countrys name method here
+    private static void updateCountryName(Connection theConnection) {
+
+        System.out.print("Enter the country_id to update: ");
+        int id = readIntFromUser();
+
+        System.out.print("Enter the new country name: ");
+        String newName = inputByUser.nextLine();
+
+        String sql = """
+            UPDATE country
+            SET country = ?
+            WHERE country_id = ?;
+            """;
+
+        try (PreparedStatement statement = theConnection.prepareStatement(sql)) {
+
+            statement.setString(1, newName);
+            statement.setInt(2, id);
+
+            int rows = statement.executeUpdate();
+            System.out.printf("Rows updated: %d\n", rows);
+
+        } catch (SQLException e) {
+            System.out.println("Sorry ;-; couldn't update country: " + e.getMessage());
+        }
+    }
+
+
+    // CRUD - D
+    // deleting a country - nuclear bombing a country from sql
+    private static void deleteCountry(Connection theConnection) {
+
+        System.out.print("Enter the country_id to delete: ");
+        int id = readIntFromUser();
+
+        String sql = """
+            DELETE FROM country
+            WHERE country_id = ?;
+            """;
+
+        try (PreparedStatement statement = theConnection.prepareStatement(sql)) {
+
+            statement.setInt(1, id);
+
+            int rows = statement.executeUpdate();
+            System.out.printf("Rows deleted: %d\n", rows);
+
+        } catch (SQLException e) {
+            System.out.println("Sorry we couldn't delete country: " + e.getMessage());
+        }
+    }
+
+
+
 }
